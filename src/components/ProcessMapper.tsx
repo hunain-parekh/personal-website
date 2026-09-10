@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { track } from "@vercel/analytics";
 import styles from "./Portfolio.module.css";
 
 type Map = { summary: string; intake: string; decide: string; act: string; recover: string; handover: string };
@@ -20,7 +21,7 @@ export default function ProcessMapper() {
       const res = await fetch("/api/map", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ process: text }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Something went wrong.");
-      setMap(body); setState("done");
+      setMap(body); setState("done"); track("mapper_used");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong."); setState("error");
     }
@@ -28,6 +29,7 @@ export default function ProcessMapper() {
 
   function sendToHunain() {
     if (!map) return;
+    track("mapper_sent");
     const field = document.querySelector<HTMLTextAreaElement>('#contact textarea[name="message"]');
     if (field) field.value = `My process:\n${text}\n\nMapped:\nIntake: ${map.intake}\nDecide: ${map.decide}\nAct: ${map.act}\nRecover: ${map.recover}\nHandover: ${map.handover}`;
     document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" });

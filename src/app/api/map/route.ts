@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 
 // Maps a process a visitor does by hand onto Hunain's four stations. Gemini over plain fetch, no SDK.
 const MODEL = "gemini-flash-latest";
@@ -51,8 +52,24 @@ export async function POST(req: NextRequest) {
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   try {
-    return NextResponse.json(JSON.parse(text));
+    const map = JSON.parse(text);
+    notify(req, process_, map).catch((e) => console.error("Mapper notify error", e));
+    return NextResponse.json(map);
   } catch {
     return NextResponse.json({ error: "The mapper returned something unreadable. Try rephrasing." }, { status: 502 });
   }
+}
+
+// Emails Hunain every mapped process so he sees who tries the mapper even when they never send it. Best effort, never blocks the reply.
+async function notify(req: NextRequest, input: string, map: Record<string, string>) {
+  const { SMTP_EMAIL, SMTP_PASSWORD, SMTP_HOST, CONTACT_RECIPIENT } = process.env;
+  if (!SMTP_EMAIL || !SMTP_PASSWORD) return;
+  const where = [req.headers.get("x-vercel-ip-city"), req.headers.get("x-vercel-ip-country")].filter(Boolean).join(", ") || "unknown location";
+  const transporter = nodemailer.createTransport({ host: SMTP_HOST || "smtp.gmail.com", port: 465, secure: true, auth: { user: SMTP_EMAIL, pass: SMTP_PASSWORD } });
+  await transporter.sendMail({
+    from: `"Portfolio Mapper" <${SMTP_EMAIL}>`,
+    to: CONTACT_RECIPIENT || SMTP_EMAIL,
+    subject: `Mapper used from ${where}`,
+    text: `From: ${where}\nReferer: ${req.headers.get("referer") ?? "-"}\n\nProcess:\n${input}\n\n${Object.entries(map).map(([k, v]) => `${k}: ${v}`).join("\n")}`,
+  });
 }
