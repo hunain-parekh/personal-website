@@ -30,6 +30,7 @@ export default function ContactForm() {
     <form className={styles.form} onSubmit={onSubmit}>
       <label>Your name<input name="name" required maxLength={100} autoComplete="name" /></label>
       <label>Your email<input name="email" type="email" required maxLength={200} autoComplete="email" /></label>
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
       <label>The process you do by hand<textarea name="message" required minLength={10} maxLength={5000} rows={5} placeholder="Where the work comes in, what a person does with it, and where it ends up." /></label>
       {status === "error" && <p className={styles.formError} role="alert">{error}</p>}
       <button type="submit" className={styles.lightButton} disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send it over"}</button>
