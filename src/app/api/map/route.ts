@@ -33,6 +33,8 @@ export async function POST(req: NextRequest) {
   if (limited(ip)) return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
 
   const body = await req.json().catch(() => ({}));
+  // Honeypot: humans never see this field. Stop before the Gemini call and the email, with the same error as bad input.
+  if (body.website) return NextResponse.json({ error: "Describe the process in a few sentences." }, { status: 400 });
   const process_ = typeof body.process === "string" ? body.process.trim() : "";
   if (process_.length < 10 || process_.length > 2000) return NextResponse.json({ error: "Describe the process in a few sentences." }, { status: 400 });
 
